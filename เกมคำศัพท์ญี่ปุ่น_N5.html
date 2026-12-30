@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เกมช่วยจำคำศัพท์ N5 (3 โหมด)</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1f2421;
+      --muted: #646d66;
+      --accent: #2d6a4f;
+      --accent-soft: #e6f2ec;
+      --warn: #b54708;
+      --warn-soft: #fef3c7;
+      --err: #b42318;
+      --err-soft: #fee4e2;
+      --border: #dfe4de;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans Thai", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 20px;
+    }
+    .app { max-width: 940px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 1.4rem; margin: 0; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    select, button, input {
+      font: inherit;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+    }
+    button, select { cursor: pointer; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat .v { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+    .stat .l { font-size: 0.82rem; color: var(--muted); }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      min-height: 330px;
+    }
+    .match-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .tile {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      background: #fff;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .tile:hover { transform: translateY(-1px); }
+    .tile.selected { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+    .tile.matched { opacity: 0.38; pointer-events: none; background: var(--accent-soft); }
+    .tile.wrong { border-color: var(--err); background: var(--err-soft); }
+    .jp { font-size: 1.15rem; font-weight: 600; }
+
+    .quiz-q { text-align: center; margin-bottom: 18px; }
+    .quiz-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .quiz-word { font-size: 2rem; font-weight: 700; margin: 6px 0; }
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    .choice {
+      padding: 14px;
+      text-align: center;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 1rem;
+    }
+    .choice.ok { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+    .choice.bad { border-color: var(--err); background: var(--err-soft); }
+
+    .type-box {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .type-row { display: flex; gap: 8px; }
+    .type-row input { flex: 1; font-size: 1.1rem; }
+    .hint-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    .feedback {
+      text-align: center;
+      margin-top: 14px;
+      min-height: 24px;
+      color: var(--muted);
+    }
+    .weak-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      font-size: 0.9rem;
+    }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .choices { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>เกมช่วยจำคำศัพท์ N5</h1>
+      <div class="controls">
+        <select id="categorySelect">
+          <option value="all">ทุกหมวด (① + ②)</option>
+          <option value="1">① ครอบครัว, โรงเรียน, อาชีพ</option>
+          <option value="2">② อาหาร, เครื่องดื่ม, สิ่งของ</option>
+        </select>
+        <button id="modeMatch" class="active">จับคู่</button>
+        <button id="modeQuiz">ควิซ 4 ตัวเลือก</button>
+        <button id="modeType">ไทย → ญี่ปุ่น</button>
+        <button id="resetBtn" class="primary">สุ่มรอบใหม่</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="v" id="scoreVal">0</div><div class="l">คะแนน</div></div>
+      <div class="stat"><div class="v" id="streakVal">0</div><div class="l">ถูกต่อเนื่อง</div></div>
+      <div class="stat"><div class="v" id="progressVal">0/0</div><div class="l">ความคืบหน้า</div></div>
+      <div class="stat"><div class="v" id="weakVal">0</div><div class="l">คำที่ต้องทบทวน</div></div>
+    </div>
+
+    <div class="panel" id="panel"></div>
+    <div id="weakContainer"></div>
+  </div>
+
+  <script>
+    const VOCAB = [
+      // หมวด 1: ครอบครัว, โรงเรียน, อาชีพ
+      { cat: "1", jp: "わたし", th: "ฉัน", romaji: ["watashi"] },
+      { cat: "1", jp: "ぼく", th: "ผม", romaji: ["boku"] },
+      { cat: "1", jp: "あなた", th: "คุณ", romaji: ["anata"] },
+      { cat: "1", jp: "ひと", th: "คน", romaji: ["hito"] },
+      { cat: "1", jp: "かた", th: "ท่าน", romaji: ["kata"] },
+      { cat: "1", jp: "おとこ", th: "ผู้ชาย", romaji: ["otoko"] },
+      { cat: "1", jp: "おんな", th: "ผู้หญิง", romaji: ["onna"] },
+      { cat: "1", jp: "おとこのこ", th: "เด็กผู้ชาย", romaji: ["otokonoko"] },
+      { cat: "1", jp: "おんなのこ", th: "เด็กผู้หญิง", romaji: ["onnanoko"] },
+      { cat: "1", jp: "こども", th: "เด็ก", romaji: ["kodomo"] },
+      { cat: "1", jp: "おとな", th: "ผู้ใหญ่", romaji: ["otona"] },
+      { cat: "1", jp: "ともだち", th: "เพื่อน", romaji: ["tomodachi"] },
+      { cat: "1", jp: "せんせい", th: "ครู", romaji: ["sensei"] },
+      { cat: "1", jp: "がくせい", th: "นักเรียน", romaji: ["gakusei", "seito"] },
+      { cat: "1", jp: "かいしゃいん", th: "พนักงานบริษัท", romaji: ["kaishain"] },
+      { cat: "1", jp: "いしゃ", th: "หมอ", romaji: ["isha"] },
+      { cat: "1", jp: "ぎんこういん", th: "พนักงานธนาคาร", romaji: ["ginkouin"] },
+      { cat: "1", jp: "けいかん", th: "ตำรวจ", romaji: ["keikan"] },
+      { cat: "1", jp: "かぞく", th: "ครอบครัว", romaji: ["kazoku"] },
+      { cat: "1", jp: "ちち", th: "พ่อ (ของฉัน)", romaji: ["chichi"] },
+      { cat: "1", jp: "はは", th: "แม่ (ของฉัน)", romaji: ["haha"] },
+      { cat: "1", jp: "おかあさん", th: "แม่", romaji: ["okaasan"] },
+      { cat: "1", jp: "あに", th: "พี่ชาย (ของฉัน)", romaji: ["ani"] },
+      { cat: "1", jp: "あね", th: "พี่สาว (ของฉัน)", romaji: ["ane"] },
+      { cat: "1", jp: "おとうと", th: "น้องชาย", romaji: ["otouto", "ototo"] },
+      { cat: "1", jp: "いもうと", th: "น้องสาว", romaji: ["imouto", "imoto"] },
+      { cat: "1", jp: "きょうだい", th: "พี่น้อง", romaji: ["kyoudai", "kyodai"] },
+      { cat: "1", jp: "おにいさん", th: "พี่ชาย", romaji: ["oniisan"] },
+      { cat: "1", jp: "おねえさん", th: "พี่สาว", romaji: ["oneesan"] },
+      { cat: "1", jp: "そふ", th: "ปู่ (ของฉัน)", romaji: ["sofu"] },
+      { cat: "1", jp: "そぼ", th: "ย่า (ของฉัน)", romaji: ["sobo"] },
+      { cat: "1", jp: "おじいさん", th: "คุณปู่", romaji: ["ojiisan"] },
+      { cat: "1", jp: "おばあさん", th: "คุณย่า", romaji: ["obaasan"] },
+      { cat: "1", jp: "りょうしん", th: "พ่อแม่", romaji: ["ryoushin", "ryoshin"] },
+      { cat: "1", jp: "おっと", th: "สามี", romaji: ["otto"] },
+      { cat: "1", jp: "つま", th: "ภรรยา", romaji: ["tsuma"] },
+      { cat: "1", jp: "なまえ", th: "ชื่อ", romaji: ["namae"] },
+      { cat: "1", jp: "みなさん", th: "ทุกคน", romaji: ["minasan"] },
+      { cat: "1", jp: "がっこう", th: "โรงเรียน", romaji: ["gakkou", "gakko"] },
+      { cat: "1", jp: "だいがく", th: "มหาวิทยาลัย", romaji: ["daigaku"] },
+      { cat: "1", jp: "きょうしつ", th: "ห้องเรียน", romaji: ["kyoushitsu", "kyoshitsu"] },
+      { cat: "1", jp: "じゅぎょう", th: "คาบเรียน", romaji: ["jugyou", "jugyo"] },
+      { cat: "1", jp: "しゅくだい", th: "การบ้าน", romaji: ["shukudai"] },
+      { cat: "1", jp: "しけん", th: "การสอบ", romaji: ["shiken"] },
+      { cat: "1", jp: "テスト", th: "การทดสอบ", romaji: ["tesuto"] },
+      { cat: "1", jp: "しつもん", th: "คำถาม", romaji: ["shitsumon"] },
+
+      // หมวด 2: อาหาร, เครื่องดื่ม, สิ่งของ
+      { cat: "2", jp: "たべもの", th: "อาหาร (ทั่วไป)", romaji: ["tabemono"] },
+      { cat: "2", jp: "のみもの", th: "เครื่องดื่ม", romaji: ["nomimono"] },
+      { cat: "2", jp: "ごはん", th: "ข้าว", romaji: ["gohan"] },
+      { cat: "2", jp: "あさごはん", th: "ข้าวเช้า", romaji: ["asagohan"] },
+      { cat: "2", jp: "ひるごはん", th: "ข้าวกลางวัน", romaji: ["hirugohan"] },
+      { cat: "2", jp: "ばんごはん", th: "ข้าวเย็น", romaji: ["bangohan"] },
+      { cat: "2", jp: "こめ", th: "ข้าวสาร", romaji: ["kome"] },
+      { cat: "2", jp: "パン", th: "ขนมปัง", romaji: ["pan"] },
+      { cat: "2", jp: "にく", th: "เนื้อสัตว์", romaji: ["niku"] },
+      { cat: "2", jp: "ぎゅうにく", th: "เนื้อวัว", romaji: ["gyuuniku", "gyuniku"] },
+      { cat: "2", jp: "ぶたにく", th: "เนื้อหมู", romaji: ["butaniku"] },
+      { cat: "2", jp: "とりにく", th: "เนื้อไก่", romaji: ["toriniku"] },
+      { cat: "2", jp: "さかな", th: "ปลา", romaji: ["sakana"] },
+      { cat: "2", jp: "やさい", th: "ผัก", romaji: ["yasai"] },
+      { cat: "2", jp: "くだもの", th: "ผลไม้", romaji: ["kudamono"] },
+      { cat: "2", jp: "たまご", th: "ไข่", romaji: ["tamago"] },
+      { cat: "2", jp: "みず", th: "น้ำ", romaji: ["mizu"] },
+      { cat: "2", jp: "おちゃ", th: "ชา", romaji: ["ocha"] },
+      { cat: "2", jp: "こうちゃ", th: "ชาดำ", romaji: ["koucha", "kocha"] },
+      { cat: "2", jp: "コーヒー", th: "กาแฟ", romaji: ["koohii", "kohi", "coffee"] },
+      { cat: "2", jp: "ジュース", th: "น้ำผลไม้", romaji: ["juusu", "jusu", "juice"] },
+      { cat: "2", jp: "さけ", th: "เหล้า", romaji: ["sake"] },
+      { cat: "2", jp: "りょうり", th: "อาหาร / การทำอาหาร", romaji: ["ryouri", "ryori"] },
+      { cat: "2", jp: "しお", th: "เกลือ", romaji: ["shio"] },
+      { cat: "2", jp: "さとう", th: "น้ำตาล", romaji: ["satou", "sato"] },
+      { cat: "2", jp: "しょうゆ", th: "ซีอิ๊ว", romaji: ["shouyu", "shoyu"] },
+      { cat: "2", jp: "おかし", th: "ขนม", romaji: ["okashi"] },
+      { cat: "2", jp: "ケーキ", th: "เค้ก", romaji: ["keeki", "keki", "cake"] },
+      { cat: "2", jp: "いえ", th: "บ้าน", romaji: ["ie"] },
+      { cat: "2", jp: "うち", th: "ครอบครัว / บ้าน", romaji: ["uchi"] },
+      { cat: "2", jp: "へや", th: "ห้อง", romaji: ["heya"] },
+      { cat: "2", jp: "だいどころ", th: "ห้องครัว", romaji: ["daidokoro"] },
+      { cat: "2", jp: "げんかん", th: "ทางเข้าบ้าน", romaji: ["genkan"] },
+      { cat: "2", jp: "おふろ", th: "อ่างอาบน้ำ", romaji: ["ofuro"] },
+      { cat: "2", jp: "トイレ", th: "ห้องน้ำ", romaji: ["toire", "toilet"] },
+      { cat: "2", jp: "にわ", th: "สวน", romaji: ["niwa"] },
+      { cat: "2", jp: "まど", th: "หน้าต่าง", romaji: ["mado"] },
+      { cat: "2", jp: "ドア", th: "ประตู", romaji: ["doa", "door"] },
+      { cat: "2", jp: "と", th: "ประตูบานเลื่อน", romaji: ["to"] },
+      { cat: "2", jp: "かべ", th: "กำแพง", romaji: ["kabe"] },
+      { cat: "2", jp: "てんじょう", th: "เพดาน", romaji: ["tenjou", "tenjo"] },
+      { cat: "2", jp: "ゆか", th: "พื้น", romaji: ["yuka"] },
+      { cat: "2", jp: "かいだん", th: "บันได", romaji: ["kaidan"] },
+      { cat: "2", jp: "でんき", th: "ไฟฟ้า", romaji: ["denki"] },
+      { cat: "2", jp: "れいぞうこ", th: "ตู้เย็น", romaji: ["reizouko", "reizozo"] },
+      { cat: "2", jp: "せんたくき", th: "เครื่องซักผ้า", romaji: ["sentakuki"] },
+      { cat: "2", jp: "テーブル", th: "โต๊ะ", romaji: ["teeburu", "teburu", "table"] },
+      { cat: "2", jp: "つくえ", th: "โต๊ะเขียนหนังสือ", romaji: ["tsukue"] },
+      { cat: "2", jp: "いす", th: "เก้าอี้", romaji: ["isu"] },
+      { cat: "2", jp: "ベッド", th: "เตียงนอน", romaji: ["beddo", "bed"] },
+      { cat: "2", jp: "ふとん", th: "ฟูกนอน", romaji: ["futon"] },
+      { cat: "2", jp: "とけい", th: "นาฬิกา", romaji: ["tokei"] },
+      { cat: "2", jp: "かがみ", th: "กระจก", romaji: ["kagami"] },
+      { cat: "2", jp: "かぎ", th: "กุญแจ", romaji: ["kagi"] }
+    ];
+
+    let mode = "match";
+    let score = 0;
+    let streak = 0;
+    let doneCount = 0;
+    let totalRound = 0;
+    let weakMap = new Map();
+    let selectedTile = null;
+    let queue = [];
+    let currentItem = null;
+    let locked = false;
+
+    const panel = document.getElementById("panel");
+    const categorySelect = document.getElementById("categorySelect");
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function speakJP(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP";
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    }
+
+    function getPool() {
+      const cat = categorySelect.value;
+      const base = cat === "all" ? VOCAB : VOCAB.filter(v => v.cat === cat);
+      const weakItems = base.filter(v => weakMap.has(v.jp));
+      const others = shuffle(base.filter(v => !weakMap.has(v.jp)));
+      return [...weakItems, ...others];
+    }
+
+    function updateStats() {
+      document.getElementById("scoreVal").textContent = score;
+      document.getElementById("streakVal").textContent = streak;
+      document.getElementById("progressVal").textContent = `${doneCount}/${totalRound}`;
+      document.getElementById("weakVal").textContent = weakMap.size;
+
+      const weakContainer = document.getElementById("weakContainer");
+      if (weakMap.size === 0) {
+        weakContainer.innerHTML = "";
+      } else {
+        const list = [...weakMap.values()].map(v => `${v.jp} (${v.th})`).join(" • ");
+        weakContainer.innerHTML = `<div class="weak-box"><strong>คำที่ต้องทบทวน (ดึงมาออกซ้ำ):</strong> ${list}</div>`;
+      }
+    }
+
+    function startMatch() {
+      const pairs = shuffle(getPool().slice(0, 8));
+      doneCount = 0;
+      totalRound = pairs.length;
+      selectedTile = null;
+      updateStats();
+
+      const tiles = shuffle([
+        ...pairs.map((p, i) => ({ id: i, type: "jp", text: p.jp, item: p })),
+        ...pairs.map((p, i) => ({ id: i, type: "th", text: p.th, item: p }))
+      ]);
+
+      panel.innerHTML = `<div class="match-grid" id="matchGrid"></div>`;
+      const grid = document.getElementById("matchGrid");
+
+      tiles.forEach(t => {
+        const el = document.createElement("div");
+        el.className = "tile";
+        el.innerHTML = `<div class="${t.type === "jp" ? "jp" : ""}">${t.text}</div>`;
+        el.addEventListener("click", () => {
+          if (el.classList.contains("matched") || locked) return;
+          if (t.type === "jp") speakJP(t.text);
+
+          if (!selectedTile) {
+            selectedTile = { el, tile: t };
+            el.classList.add("selected");
+            return;
+          }
+          if (selectedTile.el === el) {
+            el.classList.remove("selected");
+            selectedTile = null;
+            return;
+          }
+
+          const prev = selectedTile;
+          selectedTile = null;
+
+          if (prev.tile.id === t.id && prev.tile.type !== t.type) {
+            prev.el.classList.remove("selected");
+            prev.el.classList.add("matched");
+            el.classList.add("matched");
+            score += 10;
+            streak += 1;
+            doneCount += 1;
+            weakMap.delete(t.item.jp);
+            updateStats();
+            if (doneCount === totalRound) {
+              setTimeout(() => {
+                panel.innerHTML += `<div class="feedback"><strong>ครบชุดแล้ว!</strong> กด "สุ่มรอบใหม่" เพื่อเล่นต่อ</div>`;
+              }, 250);
+            }
+          } else {
+            locked = true;
+            prev.el.classList.remove("selected");
+            prev.el.classList.add("wrong");
+            el.classList.add("wrong");
+            streak = 0;
+            weakMap.set(prev.tile.item.jp, prev.tile.item);
+            weakMap.set(t.item.jp, t.item);
+            updateStats();
+            setTimeout(() => {
+              prev.el.classList.remove("wrong");
+              el.classList.remove("wrong");
+              locked = false;
+            }, 450);
+          }
+        });
+        grid.appendChild(el);
+      });
+    }
+
+    function startQuiz() {
+      queue = shuffle(getPool().slice(0, 10));
+      doneCount = 0;
+      totalRound = queue.length;
+      updateStats();
+      nextQuiz();
+    }
+
+    function nextQuiz() {
+      if (queue.length === 0) {
+        panel.innerHTML = `<div class="quiz-q"><div class="quiz-word">จบรอบควิซ!</div><p>คะแนนรวม: ${score}</p></div>`;
+        return;
+      }
+      locked = false;
+      currentItem = queue.shift();
+      speakJP(currentItem.jp);
+
+      const catLabel = currentItem.cat === "1" ? "หมวด ① ครอบครัว/โรงเรียน/อาชีพ" : "หมวด ② อาหาร/เครื่องดื่ม/สิ่งของ";
+      const candidates = VOCAB.filter(v => v.th !== currentItem.th && !v.th.includes("อาหาร") && !currentItem.th.includes("อาหาร"));
+      const distractors = shuffle(candidates.length >= 3 ? candidates : VOCAB.filter(v => v.th !== currentItem.th)).slice(0, 3);
+      const options = shuffle([currentItem, ...distractors]);
+
+      panel.innerHTML = `
+        <div class="quiz-q">
+          <div class="quiz-tag">${catLabel}</div>
+          <div class="quiz-word">${currentItem.jp}</div>
+          <button type="button" id="speakBtn">🔊 ฟังเสียง</button>
+        </div>
+        <div class="choices" id="choices"></div>
+        <div class="feedback" id="feedback"></div>
+      `;
+      document.getElementById("speakBtn").addEventListener("click", () => speakJP(currentItem.jp));
+
+      const choicesEl = document.getElementById("choices");
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "choice";
+        btn.textContent = opt.th;
+        btn.addEventListener("click", () => {
+          if (locked) return;
+          locked = true;
+          doneCount += 1;
+          const fb = document.getElementById("feedback");
+          if (opt.th === currentItem.th) {
+            btn.classList.add("ok");
+            score += 10;
+            streak += 1;
+            weakMap.delete(currentItem.jp);
+            fb.textContent = "ถูกต้อง!";
+          } else {
+            btn.classList.add("bad");
+            streak = 0;
+            weakMap.set(currentItem.jp, currentItem);
+            [...choicesEl.children].forEach(b => {
+              if (b.textContent === currentItem.th) b.classList.add("ok");
+            });
+            fb.textContent = `ยังไม่ถูก — ${currentItem.jp} แปลว่า "${currentItem.th}"`;
+          }
+          updateStats();
+          setTimeout(nextQuiz, 900);
+        });
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    function startType() {
+      queue = shuffle(getPool().slice(0, 10));
+      doneCount = 0;
+      totalRound = queue.length;
+      updateStats();
+      nextType();
+    }
+
+    function normalizeInput(s) {
+      return s.trim().toLowerCase().replace(/\s+/g, "");
+    }
+
+    function nextType() {
+      if (queue.length === 0) {
+        panel.innerHTML = `<div class="quiz-q"><div class="quiz-word">จบรอบพิมพ์คำ!</div><p>คะแนนรวม: ${score}</p></div>`;
+        return;
+      }
+      locked = false;
+      currentItem = queue.shift();
+      const catLabel = currentItem.cat === "1" ? "หมวด ① ครอบครัว/โรงเรียน/อาชีพ" : "หมวด ② อาหาร/เครื่องดื่ม/สิ่งของ";
+
+      panel.innerHTML = `
+        <div class="quiz-q">
+          <div class="quiz-tag">${catLabel}</div>
+          <div class="quiz-word">${currentItem.th}</div>
+          <div style="color:var(--muted);font-size:0.9rem;">พิมพ์คำภาษาญี่ปุ่น (ฮิรางานะ / คาตาคานะ หรือโรมะจิ)</div>
+        </div>
+        <div class="type-box">
+          <div class="type-row">
+            <input id="typeInput" type="text" placeholder="เช่น おちゃ หรือ ocha" autocomplete="off" />
+            <button id="checkTypeBtn" class="primary">ตรวจคำตอบ</button>
+          </div>
+          <div class="hint-row">
+            <button type="button" id="hintBtn">ใบ้ตัวอักษรแรก</button>
+            <button type="button" id="skipBtn">เฉลย / ข้าม</button>
+          </div>
+          <div class="feedback" id="feedback"></div>
+        </div>
+      `;
+
+      const input = document.getElementById("typeInput");
+      const fb = document.getElementById("feedback");
+      input.focus();
+
+      const submit = (giveUp = false) => {
+        if (locked) return;
+        locked = true;
+        doneCount += 1;
+        const val = normalizeInput(input.value);
+        const accepted = [currentItem.jp, ...(currentItem.romaji || [])].map(normalizeInput);
+
+        if (!giveUp && accepted.includes(val)) {
+          score += 15;
+          streak += 1;
+          weakMap.delete(currentItem.jp);
+          speakJP(currentItem.jp);
+          fb.innerHTML = `<strong style="color:var(--accent)">ถูกต้อง!</strong> ${currentItem.jp} (${currentItem.romaji[0]})`;
+        } else {
+          streak = 0;
+          weakMap.set(currentItem.jp, currentItem);
+          speakJP(currentItem.jp);
+          fb.innerHTML = `<strong style="color:var(--err)">คำตอบคือ:</strong> ${currentItem.jp} (${currentItem.romaji[0]})`;
+        }
+        updateStats();
+        setTimeout(nextType, 1250);
+      };
+
+      document.getElementById("checkTypeBtn").addEventListener("click", () => submit(false));
+      input.addEventListener("keydown", e => { if (e.key === "Enter") submit(false); });
+      document.getElementById("hintBtn").addEventListener("click", () => {
+        fb.textContent = `ใบ้: ขึ้นต้นด้วย "${currentItem.jp[0]}" (${currentItem.jp.length} ตัวอักษร)`;
+      });
+      document.getElementById("skipBtn").addEventListener("click", () => submit(true));
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      ["modeMatch", "modeQuiz", "modeType"].forEach(id => document.getElementById(id).classList.remove("active"));
+      if (mode === "match") { document.getElementById("modeMatch").classList.add("active"); startMatch(); }
+      if (mode === "quiz") { document.getElementById("modeQuiz").classList.add("active"); startQuiz(); }
+      if (mode === "type") { document.getElementById("modeType").classList.add("active"); startType(); }
+    }
+
+    document.getElementById("modeMatch").addEventListener("click", () => setMode("match"));
+    document.getElementById("modeQuiz").addEventListener("click", () => setMode("quiz"));
+    document.getElementById("modeType").addEventListener("click", () => setMode("type"));
+    document.getElementById("resetBtn").addEventListener("click", () => setMode(mode));
+    categorySelect.addEventListener("change", () => setMode(mode));
+
+    startMatch();
+  </script>
+</body>
+</html>
