@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172554">
+<title>Japanese N5 — จำศัพท์ให้แม่น</title>
+<style>
+:root{--bg:#f3f6ff;--card:#fff;--ink:#172033;--muted:#64748b;--blue:#3157d5;--soft:#e8edff;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+header{background:linear-gradient(135deg,#172554,#3157d5);color:white;padding:24px 18px 28px;border-radius:0 0 26px 26px}
+.wrap{max-width:820px;margin:auto;padding:0 16px}h1{font-size:25px;margin:0 0 6px}header p{margin:0;color:#dbeafe}
+main{padding:18px 0 40px}.stats{display:flex;gap:10px;margin:0 0 16px}.stat{background:white;border-radius:14px;padding:12px;flex:1;text-align:center;box-shadow:0 3px 12px #1725540d}.stat b{display:block;font-size:21px;color:var(--blue)}
+.panel{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 5px 20px #17255410;margin-bottom:14px}
+.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.mode{border:1px solid #dbe3f5;background:#fff;border-radius:13px;padding:12px 8px;font-weight:700;color:#263653;font-size:14px}.mode.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+button{font:inherit;cursor:pointer}.primary{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:12px 17px;font-weight:700}.secondary{background:var(--soft);color:var(--blue);border:0;border-radius:12px;padding:11px 15px;font-weight:700}
+h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.jp{font-size:32px;font-weight:800;letter-spacing:.5px}.meaning{font-size:20px;font-weight:700}.center{text-align:center}.question{padding:24px 10px}.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.option{border:1px solid #dbe3f5;background:white;border-radius:13px;padding:15px 8px;min-height:58px;font-weight:650}.option:disabled{opacity:1}.correct{background:#dcfce7!important;border-color:#16a34a!important}.wrong{background:#fee2e2!important;border-color:#dc2626!important}
+.matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.match{border:1px solid #dbe3f5;border-radius:12px;background:#fff;padding:14px 6px;min-height:60px;font-weight:700}.match.selected{outline:3px solid #8aa3ff;background:#eef2ff}.match.done{visibility:hidden}
+.progress{height:8px;background:#e5eaf5;border-radius:20px;overflow:hidden;margin:12px 0}.progress span{display:block;height:100%;background:#3157d5;width:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:15px}.hidden{display:none!important}.feedback{min-height:26px;font-weight:700;margin-top:12px}.flashcard{min-height:210px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;border:2px dashed #c7d2fe;border-radius:18px;background:#f8faff;padding:20px}
+input{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:13px;font-size:17px;margin-top:14px}.listrow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #edf0f6}.listrow:last-child{border:0}.smallbtn{border:0;background:#eef2ff;color:#3157d5;border-radius:9px;padding:7px 10px}
+@media(max-width:480px){.options{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:9px 4px}.jp{font-size:29px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>🇯🇵 Japanese N5</h1><p>เกมจำคำศัพท์ญี่ปุ่น — เห็นคำศัพท์ จับคู่ และทบทวนให้แม่น</p></div></header>
+<main class="wrap">
+<div class="stats">
+ <div class="stat"><b id="total">204</b><span class="muted">คำศัพท์</span></div>
+ <div class="stat"><b id="score">0</b><span class="muted">ตอบถูก</span></div>
+ <div class="stat"><b id="mistakes">0</b><span class="muted">คำที่ต้องทบทวน</span></div>
+</div>
+<section class="panel">
+<h2>เลือกโหมดการเล่น</h2>
+<div class="modes">
+<button class="mode active" data-mode="match">🧩 จับคู่คำศัพท์</button>
+<button class="mode" data-mode="quiz">🎯 เลือกความหมาย</button>
+<button class="mode" data-mode="reverse">📝 เลือกคำภาษาญี่ปุ่น</button>
+<button class="mode" data-mode="flash">🗂️ บัตรคำจำศัพท์</button>
+<button class="mode" data-mode="review">🔁 ทบทวนคำที่ผิด</button>
+</div>
+</section>
+<section class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="modeTitle">🧩 จับคู่คำศัพท์</h2><button class="smallbtn" id="restart">สุ่มชุดใหม่</button></div>
+<div class="muted" id="hint">เลือกคำภาษาญี่ปุ่น 1 ใบ แล้วเลือกความหมายภาษาไทยที่ตรงกัน</div>
+<div class="progress"><span id="bar"></span></div>
+<div id="game"></div>
+<div class="feedback" id="feedback"></div>
+<div class="actions"><button class="secondary" id="next">ข้อต่อไป</button></div>
+</section>
+<section class="panel">
+<h2>📚 คลังคำศัพท์</h2>
+<p class="muted">คำศัพท์จากสมุดที่ส่งมาและคำพื้นฐานเพิ่มเติม จัดแสดงเฉพาะคำญี่ปุ่นกับความหมายภาษาไทย ไม่มีคำอ่านโรมาจิ</p>
+<input id="search" placeholder="ค้นหาคำศัพท์หรือความหมาย...">
+<div id="wordlist" style="margin-top:10px;max-height:360px;overflow:auto"></div>
+</section>
+</main>
+<script>
+const words = [{"jp": "私", "th": "ฉัน"}, {"jp": "僕", "th": "ผม"}, {"jp": "あなた", "th": "คุณ"}, {"jp": "人", "th": "คน"}, {"jp": "方", "th": "ท่าน / วิธี / ทาง"}, {"jp": "男", "th": "ผู้ชาย"}, {"jp": "女", "th": "ผู้หญิง"}, {"jp": "男の人", "th": "ผู้ชาย"}, {"jp": "女の人", "th": "ผู้หญิง"}, {"jp": "父", "th": "พ่อ"}, {"jp": "母", "th": "แม่"}, {"jp": "お父さん", "th": "คุณพ่อ"}, {"jp": "お母さん", "th": "คุณแม่"}, {"jp": "兄", "th": "พี่ชาย"}, {"jp": "姉", "th": "พี่สาว"}, {"jp": "弟", "th": "น้องชาย"}, {"jp": "妹", "th": "น้องสาว"}, {"jp": "お兄さん", "th": "พี่ชาย"}, {"jp": "お姉さん", "th": "พี่สาว"}, {"jp": "祖父", "th": "ปู่ / ตา"}, {"jp": "祖母", "th": "ย่า / ยาย"}, {"jp": "子供", "th": "เด็ก"}, {"jp": "大人", "th": "ผู้ใหญ่"}, {"jp": "友達", "th": "เพื่อน"}, {"jp": "先生", "th": "ครู"}, {"jp": "学生", "th": "นักเรียน"}, {"jp": "学校", "th": "โรงเรียน"}, {"jp": "大学", "th": "มหาวิทยาลัย"}, {"jp": "教室", "th": "ห้องเรียน"}, {"jp": "授業", "th": "คาบเรียน"}, {"jp": "宿題", "th": "การบ้าน"}, {"jp": "試験", "th": "การสอบ"}, {"jp": "質問", "th": "คำถาม"}, {"jp": "答え", "th": "คำตอบ"}, {"jp": "勉強", "th": "การเรียน"}, {"jp": "食べ物", "th": "อาหาร"}, {"jp": "飲み物", "th": "เครื่องดื่ม"}, {"jp": "ご飯", "th": "ข้าว / อาหาร"}, {"jp": "朝ご飯", "th": "อาหารเช้า"}, {"jp": "昼ご飯", "th": "อาหารกลางวัน"}, {"jp": "晩ご飯", "th": "อาหารเย็น"}, {"jp": "肉", "th": "เนื้อ"}, {"jp": "魚", "th": "ปลา"}, {"jp": "野菜", "th": "ผัก"}, {"jp": "果物", "th": "ผลไม้"}, {"jp": "卵", "th": "ไข่"}, {"jp": "水", "th": "น้ำ"}, {"jp": "お茶", "th": "ชา"}, {"jp": "牛乳", "th": "นม"}, {"jp": "砂糖", "th": "น้ำตาล"}, {"jp": "塩", "th": "เกลือ"}, {"jp": "パン", "th": "ขนมปัง"}, {"jp": "部屋", "th": "ห้อง"}, {"jp": "台所", "th": "ห้องครัว"}, {"jp": "玄関", "th": "ทางเข้าบ้าน"}, {"jp": "お風呂", "th": "ห้องอาบน้ำ"}, {"jp": "庭", "th": "สวน"}, {"jp": "窓", "th": "หน้าต่าง"}, {"jp": "ドア", "th": "ประตู"}, {"jp": "壁", "th": "กำแพง"}, {"jp": "机", "th": "โต๊ะ"}, {"jp": "椅子", "th": "เก้าอี้"}, {"jp": "ベッド", "th": "เตียงนอน"}, {"jp": "本棚", "th": "ชั้นหนังสือ"}, {"jp": "時計", "th": "นาฬิกา"}, {"jp": "眼鏡", "th": "แว่นตา"}, {"jp": "鞄", "th": "กระเป๋า"}, {"jp": "靴", "th": "รองเท้า"}, {"jp": "服", "th": "เสื้อผ้า"}, {"jp": "帽子", "th": "หมวก"}, {"jp": "財布", "th": "กระเป๋าสตางค์"}, {"jp": "電話", "th": "โทรศัพท์"}, {"jp": "写真", "th": "รูปถ่าย"}, {"jp": "カメラ", "th": "กล้อง"}, {"jp": "テレビ", "th": "โทรทัศน์"}, {"jp": "ラジオ", "th": "วิทยุ"}, {"jp": "コンピューター", "th": "คอมพิวเตอร์"}, {"jp": "会社", "th": "บริษัท"}, {"jp": "会社員", "th": "พนักงานบริษัท"}, {"jp": "店", "th": "ร้านค้า"}, {"jp": "銀行", "th": "ธนาคาร"}, {"jp": "病院", "th": "โรงพยาบาล"}, {"jp": "郵便局", "th": "ไปรษณีย์"}, {"jp": "図書館", "th": "ห้องสมุด"}, {"jp": "駅", "th": "สถานีรถไฟ"}, {"jp": "空港", "th": "สนามบิน"}, {"jp": "公園", "th": "สวนสาธารณะ"}, {"jp": "映画館", "th": "โรงภาพยนตร์"}, {"jp": "レストラン", "th": "ร้านอาหาร"}, {"jp": "喫茶店", "th": "ร้านกาแฟ"}, {"jp": "スーパー", "th": "ซูเปอร์มาร์เก็ต"}, {"jp": "デパート", "th": "ห้างสรรพสินค้า"}, {"jp": "コンビニ", "th": "ร้านสะดวกซื้อ"}, {"jp": "道", "th": "ถนน / ทาง"}, {"jp": "交差点", "th": "สี่แยก"}, {"jp": "橋", "th": "สะพาน"}, {"jp": "入口", "th": "ทางเข้า"}, {"jp": "出口", "th": "ทางออก"}, {"jp": "右", "th": "ขวา"}, {"jp": "左", "th": "ซ้าย"}, {"jp": "前", "th": "ข้างหน้า"}, {"jp": "後ろ", "th": "ข้างหลัง"}, {"jp": "中", "th": "ข้างใน"}, {"jp": "外", "th": "ข้างนอก"}, {"jp": "上", "th": "ข้างบน"}, {"jp": "下", "th": "ข้างล่าง"}, {"jp": "車", "th": "รถยนต์"}, {"jp": "自転車", "th": "จักรยาน"}, {"jp": "電車", "th": "รถไฟฟ้า / รถไฟ"}, {"jp": "地下鉄", "th": "รถไฟใต้ดิน"}, {"jp": "新幹線", "th": "รถไฟชินคันเซ็น"}, {"jp": "飛行機", "th": "เครื่องบิน"}, {"jp": "船", "th": "เรือ"}, {"jp": "バス", "th": "รถบัส"}, {"jp": "タクシー", "th": "แท็กซี่"}, {"jp": "切符", "th": "ตั๋ว"}, {"jp": "旅行", "th": "การท่องเที่ยว"}, {"jp": "今日", "th": "วันนี้"}, {"jp": "明日", "th": "พรุ่งนี้"}, {"jp": "昨日", "th": "เมื่อวาน"}, {"jp": "今", "th": "ตอนนี้"}, {"jp": "毎日", "th": "ทุกวัน"}, {"jp": "毎朝", "th": "ทุกเช้า"}, {"jp": "毎晩", "th": "ทุกคืน"}, {"jp": "朝", "th": "ตอนเช้า"}, {"jp": "昼", "th": "ตอนกลางวัน"}, {"jp": "夜", "th": "กลางคืน"}, {"jp": "月曜日", "th": "วันจันทร์"}, {"jp": "火曜日", "th": "วันอังคาร"}, {"jp": "水曜日", "th": "วันพุธ"}, {"jp": "木曜日", "th": "วันพฤหัสบดี"}, {"jp": "金曜日", "th": "วันศุกร์"}, {"jp": "土曜日", "th": "วันเสาร์"}, {"jp": "日曜日", "th": "วันอาทิตย์"}, {"jp": "一月", "th": "เดือนมกราคม"}, {"jp": "二月", "th": "เดือนกุมภาพันธ์"}, {"jp": "三月", "th": "เดือนมีนาคม"}, {"jp": "四月", "th": "เดือนเมษายน"}, {"jp": "五月", "th": "เดือนพฤษภาคม"}, {"jp": "六月", "th": "เดือนมิถุนายน"}, {"jp": "七月", "th": "เดือนกรกฎาคม"}, {"jp": "八月", "th": "เดือนสิงหาคม"}, {"jp": "九月", "th": "เดือนกันยายน"}, {"jp": "十月", "th": "เดือนตุลาคม"}, {"jp": "十一月", "th": "เดือนพฤศจิกายน"}, {"jp": "十二月", "th": "เดือนธันวาคม"}, {"jp": "大きい", "th": "ใหญ่"}, {"jp": "小さい", "th": "เล็ก"}, {"jp": "新しい", "th": "ใหม่"}, {"jp": "古い", "th": "เก่า"}, {"jp": "高い", "th": "สูง / แพง"}, {"jp": "安い", "th": "ถูก"}, {"jp": "低い", "th": "ต่ำ"}, {"jp": "長い", "th": "ยาว"}, {"jp": "短い", "th": "สั้น"}, {"jp": "暑い", "th": "ร้อน (อากาศ)"}, {"jp": "寒い", "th": "หนาว"}, {"jp": "熱い", "th": "ร้อน (สิ่งของ)"}, {"jp": "冷たい", "th": "เย็น"}, {"jp": "おいしい", "th": "อร่อย"}, {"jp": "忙しい", "th": "ยุ่ง"}, {"jp": "楽しい", "th": "สนุก"}, {"jp": "難しい", "th": "ยาก"}, {"jp": "易しい", "th": "ง่าย"}, {"jp": "面白い", "th": "น่าสนใจ / สนุก"}, {"jp": "きれい", "th": "สวย / สะอาด"}, {"jp": "静か", "th": "เงียบ"}, {"jp": "元気", "th": "สบายดี / แข็งแรง"}, {"jp": "好き", "th": "ชอบ"}, {"jp": "嫌い", "th": "ไม่ชอบ"}, {"jp": "上手", "th": "เก่ง"}, {"jp": "下手", "th": "ไม่เก่ง"}, {"jp": "便利", "th": "สะดวก"}, {"jp": "有名", "th": "มีชื่อเสียง"}, {"jp": "行く", "th": "ไป"}, {"jp": "来る", "th": "มา"}, {"jp": "帰る", "th": "กลับ"}, {"jp": "食べる", "th": "กิน"}, {"jp": "飲む", "th": "ดื่ม"}, {"jp": "見る", "th": "ดู"}, {"jp": "聞く", "th": "ฟัง / ถาม"}, {"jp": "読む", "th": "อ่าน"}, {"jp": "書く", "th": "เขียน"}, {"jp": "話す", "th": "พูด"}, {"jp": "買う", "th": "ซื้อ"}, {"jp": "売る", "th": "ขาย"}, {"jp": "待つ", "th": "รอ"}, {"jp": "会う", "th": "พบ"}, {"jp": "起きる", "th": "ตื่นนอน"}, {"jp": "寝る", "th": "นอน"}, {"jp": "働く", "th": "ทำงาน"}, {"jp": "休む", "th": "พัก"}, {"jp": "勉強する", "th": "เรียน"}, {"jp": "掃除する", "th": "ทำความสะอาด"}, {"jp": "洗う", "th": "ล้าง / ซัก"}, {"jp": "作る", "th": "ทำ / สร้าง"}, {"jp": "使う", "th": "ใช้"}, {"jp": "開ける", "th": "เปิด"}, {"jp": "閉める", "th": "ปิด"}, {"jp": "入る", "th": "เข้า"}, {"jp": "出る", "th": "ออก"}, {"jp": "乗る", "th": "ขึ้นรถ"}, {"jp": "降りる", "th": "ลงรถ"}, {"jp": "分かる", "th": "เข้าใจ"}];
+let mode='match', score=0, mistakes=new Set(), current=[], step=0, selected=null, matched=new Set(), flashIndex=0, flashShow=false, answered=false;
+const $=id=>document.getElementById(id);
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+function updateStats(){$('score').textContent=score;$('mistakes').textContent=mistakes.size;$('total').textContent=words.length}
+function setMode(m){mode=m;document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+const titles={match:'🧩 จับคู่คำศัพท์',quiz:'🎯 เลือกความหมาย',reverse:'📝 เลือกคำภาษาญี่ปุ่น',flash:'🗂️ บัตรคำจำศัพท์',review:'🔁 ทบทวนคำที่ผิด'};
+const hints={match:'เลือกคำภาษาญี่ปุ่น 1 ใบ แล้วเลือกความหมายภาษาไทยที่ตรงกัน',quiz:'อ่านคำภาษาญี่ปุ่น แล้วเลือกความหมายที่ถูกต้อง',reverse:'อ่านความหมายภาษาไทย แล้วเลือกคำภาษาญี่ปุ่นที่ถูกต้อง',flash:'ลองนึกความหมายก่อนกดเปิดคำตอบ',review:'ฝึกซ้ำเฉพาะคำที่เคยตอบผิด'};
+$('modeTitle').textContent=titles[m];$('hint').textContent=hints[m];newRound()}
+function newRound(){
+ selected=null;matched=new Set();answered=false;$('feedback').textContent='';$('next').textContent=mode==='flash'?'คำถัดไป':'ข้อต่อไป';
+ if(mode==='review' && mistakes.size===0){current=[];$('game').innerHTML='<div class="center question"><div class="meaning">ยังไม่มีคำที่ต้องทบทวน 🎉</div><p class="muted">เมื่อเล่นโหมดอื่นแล้วตอบผิด คำศัพท์จะมาอยู่ในส่วนนี้</p></div>';$('bar').style.width='100%';return}
+ if(mode==='match'){current=shuffle(mode==='review'?words.filter(w=>mistakes.has(w.jp)):words).slice(0,8);renderMatch()}
+ else if(mode==='flash'){current=shuffle(mode==='review'?words.filter(w=>mistakes.has(w.jp)):words).slice(0,20);flashIndex=0;flashShow=false;renderFlash()}
+ else{current=shuffle(mode==='review'?words.filter(w=>mistakes.has(w.jp)):words).slice(0,10);step=0;renderQuestion()}
+ updateProgress()
+}
+function updateProgress(){let n=mode==='match'?matched.size:mode==='flash'?flashIndex:step;$('bar').style.width=(100*n/(mode==='match'?8:mode==='flash'?current.length:10))+'%'}
+function renderMatch(){
+ const jp=shuffle(current), th=shuffle(current);
+ $('game').innerHTML='<div class="matchgrid" id="mg">'+jp.map(w=>`<button class="match" data-jp="${esc(w.jp)}">${w.jp}</button>`).join('')+th.map(w=>`<button class="match" data-th="${esc(w.jp)}">${w.th}</button>`).join('')+'</div>';
+ $('game').querySelectorAll('[data-jp]').forEach(b=>b.onclick=()=>{if(matched.has(b.dataset.jp))return;selected=b.dataset.jp;$('game').querySelectorAll('[data-jp]').forEach(x=>x.classList.toggle('selected',x===b));});
+ $('game').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(!selected)return;let key=b.dataset.th;if(key===selected){matched.add(key);score++;mistakes.delete(key);$('feedback').textContent='ถูกต้อง! เก่งมาก ✨';$('feedback').style.color='var(--green)';$('game').querySelectorAll(`[data-jp="${CSS.escape(key)}"],[data-th="${CSS.escape(key)}"]`).forEach(x=>x.classList.add('done'));selected=null;updateStats();updateProgress();if(matched.size===8)$('feedback').textContent='จับคู่ครบแล้ว! กดสุ่มชุดใหม่เพื่อเล่นต่อ 🎉'}else{mistakes.add(selected);$('feedback').textContent='ยังไม่ตรง ลองจับคู่อีกครั้งนะ';$('feedback').style.color='var(--red)';updateStats();}}); 
+}
+function renderQuestion(){
+ if(step>=current.length){$('game').innerHTML='<div class="center question"><div class="meaning">จบชุดแล้ว! 🎉</div><p>ตอบถูกสะสม '+score+' ข้อ</p><button class="primary" onclick="newRound()">เล่นอีกชุด</button></div>';return}
+ let w=current[step], reverse=mode==='reverse', correct=reverse?w.jp:w.th, pool=shuffle(words.filter(x=>x.jp!==w.jp)).slice(0,3).map(x=>reverse?x.jp:x.th), opts=shuffle([correct,...pool]);
+ $('game').innerHTML=`<div class="center question"><div class="muted">${step+1} / ${current.length}</div><div class="${reverse?'meaning':'jp'}">${reverse?w.th:w.jp}</div><div class="options">${opts.map((x,i)=>`<button class="option" data-v="${i}">${x}</button>`).join('')}</div></div>`;
+ $('game').querySelectorAll('.option').forEach((b,i)=>b.onclick=()=>{if(answered)return;answered=true;let ok=opts[i]===correct;b.classList.add(ok?'correct':'wrong');if(ok){score++;mistakes.delete(w.jp);$('feedback').textContent='ถูกต้อง! ✓';$('feedback').style.color='var(--green)'}else{mistakes.add(w.jp);$('feedback').textContent='คำตอบคือ '+correct;$('feedback').style.color='var(--red)'}$('game').querySelectorAll('.option').forEach((x,j)=>{x.disabled=true;if(opts[j]===correct)x.classList.add('correct')});updateStats()});
+ updateProgress()
+}
+function renderFlash(){if(flashIndex>=current.length){$('game').innerHTML='<div class="center question"><div class="meaning">ทบทวนครบแล้ว 🎉</div><button class="primary" onclick="newRound()">สุ่มบัตรคำชุดใหม่</button></div>';return}
+ let w=current[flashIndex];$('game').innerHTML=`<div class="flashcard"><div class="muted">บัตรคำ ${flashIndex+1} / ${current.length}</div><div class="jp">${w.jp}</div>${flashShow?`<div class="meaning">${w.th}</div>`:'<div class="muted">ลองนึกความหมายก่อนเปิดดู</div>'}<div class="actions"><button class="primary" id="flip">${flashShow?'ซ่อนความหมาย':'เปิดดูความหมาย'}</button></div></div>`;
+ $('flip').onclick=()=>{flashShow=!flashShow;renderFlash()};updateProgress()}
+function esc(s){return s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('restart').onclick=newRound;
+$('next').onclick=()=>{if(mode==='flash'){flashIndex++;flashShow=false;renderFlash()}else if(mode==='match'){newRound()}else{if(!answered){$('feedback').textContent='เลือกคำตอบก่อนนะ';return}step++;answered=false;renderQuestion()}updateProgress()};
+$('search').oninput=e=>{let q=e.target.value.trim().toLowerCase();let found=words.filter(w=>(w.jp+' '+w.th).toLowerCase().includes(q)).slice(0,80);$('wordlist').innerHTML=found.map(w=>`<div class="listrow"><b class="jp" style="font-size:20px">${w.jp}</b><span>${w.th}</span></div>`).join('')||'<p class="muted">ไม่พบคำศัพท์</p>'};
+$('wordlist').innerHTML=words.slice(0,80).map(w=>`<div class="listrow"><b class="jp" style="font-size:20px">${w.jp}</b><span>${w.th}</span></div>`).join('');
+updateStats();newRound();
+</script>
+</body></html>
